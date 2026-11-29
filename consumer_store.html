@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Store Catalog</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #200b30, #08020d); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .goods-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 480px) { .goods-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 800px) { .goods-grid { grid-template-columns: repeat(3, 1fr); } }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .card-img { width: 100%; height: 160px; object-fit: cover; background: #111; }
+    .card-body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
+    .btn { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; margin-top: auto; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/consumer/store" class="nav-link active">🛍️ Store</a>
+    <a href="/consumer/cart" class="nav-link" id="cart-nav">🛒 Cart (0)</a>
+    <a href="/consumer/wallet" class="nav-link">💳 Wallet</a>
+    <a href="/consumer/history" class="nav-link">📜 History</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <h2 style="color:#c084fc;margin-bottom:16px;">Available Goods</h2>
+  <div id="goods-container" class="goods-grid"></div>
+
+  <script>
+    let allGoods = [];
+    function updateCartBadge() {
+      const cart = JSON.parse(localStorage.getItem('cart') || '{}');
+      const count = Object.values(cart).reduce((a, b) => a + b.qty, 0);
+      document.getElementById('cart-nav').textContent = `🛒 Cart (${count})`;
+    }
+
+    async function loadCatalog() {
+      const res = await fetch('/api/goods');
+      allGoods = await res.json();
+      const container = document.getElementById('goods-container');
+      const inStock = allGoods.filter(g => g.quantity > 0);
+
+      if (inStock.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;">No goods available currently.</p>';
+        return;
+      }
+
+      container.innerHTML = inStock.map(g => `
+        <div class="card">
+          <img src="/uploads/${g.image_filename}" class="card-img" alt="${g.name}">
+          <div class="card-body">
+            <h3 style="font-size:16px;">${g.name}</h3>
+            <div style="font-size:18px;font-weight:900;color:#34d399;">$${parseFloat(g.price).toFixed(2)}</div>
+            <div style="font-size:11px;color:#c084fc;">Quality: ${g.quality} | Stock: ${g.quantity}</div>
+            <button class="btn" onclick="addToCart(${g.id})">Add to Cart</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const good = allGoods.find(g => g.id === id);
+      if (!good) return;
+      const cart = JSON.parse(localStorage.getItem('cart') || '{}');
+      if (!cart[id]) cart[id] = { id: good.id, name: good.name, price: good.price, qty: 1, max: good.quantity };
+      else if (cart[id].qty < good.quantity) cart[id].qty++;
+      else return alert('Stock limit reached');
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateCartBadge();
+      alert(`Added ${good.name} to cart!`);
+    }
+
+    updateCartBadge();
+    loadCatalog();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

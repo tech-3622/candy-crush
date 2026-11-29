@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Account History</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #200b30, #08020d); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+    .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-completed { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-rejected { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/consumer/store" class="nav-link">🛍️ Store</a>
+    <a href="/consumer/cart" class="nav-link">🛒 Cart</a>
+    <a href="/consumer/wallet" class="nav-link">💳 Wallet</a>
+    <a href="/consumer/history" class="nav-link active">📜 History</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <h2 style="color:#c084fc;margin-bottom:12px;">📦 My Orders</h2>
+  <div id="orders-list"></div>
+
+  <h2 style="color:#c084fc;margin:24px 0 12px 0;">💰 My Deposits</h2>
+  <div id="deposits-list"></div>
+
+  <script>
+    async function loadHistory() {
+      // Orders
+      const oList = await (await fetch('/api/consumer/orders')).json();
+      const oContainer = document.getElementById('orders-list');
+      if (oList.length === 0) oContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No orders yet.</p>';
+      else {
+        oContainer.innerHTML = oList.map(o => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-weight:800;font-size:14px;">Order #${o.id}</span>
+              <span class="badge ${o.status === 'completed' ? 'badge-completed' : 'badge-pending'}">${o.status.toUpperCase()}</span>
+            </div>
+            <p style="font-size:13px;color:#e2e8f0;">${o.items_summary}</p>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#94a3b8;">
+              <span>Total: <strong style="color:#34d399;">$${parseFloat(o.total_amount).toFixed(2)}</strong></span>
+              <span>${o.created_at}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Deposits
+      const dList = await (await fetch('/api/consumer/deposits')).json();
+      const dContainer = document.getElementById('deposits-list');
+      if (dList.length === 0) dContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No deposits yet.</p>';
+      else {
+        dContainer.innerHTML = dList.map(d => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:16px;font-weight:900;color:#34d399;">+$${parseFloat(d.amount).toFixed(2)}</span>
+              <span class="badge ${d.status === 'approved' ? 'badge-completed' : (d.status === 'rejected' ? 'badge-rejected' : 'badge-pending')}">${d.status.toUpperCase()}</span>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Date: ${d.created_at}</div>
+          </div>
+        `).join('');
+      }
+    }
+    loadHistory();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Candy Crush Pure JS/CSS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- Header HUD -->
+    <header class="hud">
+      <div class="stat-box">
+        <span class="label">SCORE</span>
+        <span id="score" class="value">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">MOVES</span>
+        <span id="moves" class="value">25</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">JELLIES</span>
+        <span id="jellies" class="value">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">TARGET</span>
+        <span id="target-score" class="value">3000</span>
+      </div>
+    </header>
+
+    <!-- Main Board -->
+    <main id="board-shell" class="board-container">
+      <div id="board" class="board"></div>
+      <canvas id="fx-canvas"></canvas>
+      <div id="shuffle-banner" class="banner hidden">SHUFFLING!</div>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="modal-overlay">
+      <!-- Start Modal -->
+      <div id="start-modal" class="modal-card">
+        <h2>LEVEL 1</h2>
+        <div class="modal-desc">
+          <p>🍬 Clear all <strong>Jellies</strong></p>
+          <p>🎯 Score at least <strong>3,000 pts</strong></p>
+        </div>
+        <button id="start-btn" class="glow-btn">PLAY</button>
+      </div>
+
+      <!-- Victory Modal -->
+      <div id="win-modal" class="modal-card hidden">
+        <h2>SWEET!</h2>
+        <p class="subtitle">LEVEL COMPLETED</p>
+        <div class="stars-row">
+          <span class="star" id="star-1">★</span>
+          <span class="star" id="star-2">★</span>
+          <span class="star" id="star-3">★</span>
+        </div>
+        <div class="final-score">Final Score: <span id="win-score">0</span></div>
+        <button id="next-lvl-btn" class="glow-btn">NEXT LEVEL</button>
+      </div>
+
+      <!-- Defeat Modal -->
+      <div id="lose-modal" class="modal-card hidden">
+        <h2>OUT OF MOVES!</h2>
+        <p class="subtitle">Try again to clear the jelly</p>
+        <div class="final-score">Score: <span id="lose-score">0</span></div>
+        <button id="retry-btn" class="glow-btn">RETRY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

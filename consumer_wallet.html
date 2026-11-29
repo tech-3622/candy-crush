@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wallet & Deposit</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #200b30, #08020d); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .card { background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+    .input { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; font-size: 14px; margin-bottom: 12px; outline: none; }
+    .btn { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; border: none; padding: 12px; border-radius: 999px; font-weight: 800; cursor: pointer; width: 100%; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/consumer/store" class="nav-link">🛍️ Store</a>
+    <a href="/consumer/cart" class="nav-link">🛒 Cart</a>
+    <a href="/consumer/wallet" class="nav-link active">💳 Wallet</a>
+    <a href="/consumer/history" class="nav-link">📜 History</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <div class="card" style="text-align:center;">
+    <div style="font-size:12px;color:#c084fc;font-weight:700;">CURRENT BALANCE</div>
+    <div id="bal" style="font-size:32px;font-weight:900;color:#34d399;margin-top:4px;">$0.00</div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:#c084fc;margin-bottom:12px;">Top Up Steps</h3>
+    <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;font-size:13px;line-height:1.7;margin-bottom:16px;">
+      1. Transfer to Store Bank:<br>
+      Bank: <strong id="b-name">-</strong><br>
+      Account #: <strong id="b-acc" style="color:#34d399;user-select:all;">-</strong><br>
+      Account Name: <strong id="b-holder">-</strong>
+    </div>
+
+    <form id="dep-form">
+      <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">AMOUNT TRANSFERRED ($)</label>
+      <input type="number" step="0.01" id="amount" class="input" required placeholder="100.00">
+
+      <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">UPLOAD PAYMENT RECEIPT PHOTO</label>
+      <input type="file" id="receipt" class="input" accept="image/*" required>
+
+      <button type="submit" class="btn">Submit Receipt for Approval</button>
+    </form>
+  </div>
+
+  <script>
+    async function loadData() {
+      const p = await (await fetch('/api/consumer/profile')).json();
+      document.getElementById('bal').textContent = `$${parseFloat(p.wallet_balance || 0).toFixed(2)}`;
+
+      const s = await (await fetch('/api/settings')).json();
+      document.getElementById('b-name').textContent = s.bank_name || 'Not set';
+      document.getElementById('b-acc').textContent = s.account_number || 'Not set';
+      document.getElementById('b-holder').textContent = s.account_name || 'Not set';
+    }
+
+    document.getElementById('dep-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('amount', document.getElementById('amount').value);
+      fd.append('receipt', document.getElementById('receipt').files[0]);
+
+      const res = await fetch('/api/consumer/deposit', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success) {
+        alert('Receipt submitted! Admin will verify and credit your balance.');
+        document.getElementById('dep-form').reset();
+      } else alert(data.message || 'Error submitting');
+    });
+
+    loadData();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

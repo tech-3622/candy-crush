@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin - Deposit Approvals</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #2b0b3f, #0a0212); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 480px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .img { width: 100%; height: 160px; object-fit: cover; background: #111; cursor: pointer; }
+    .body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
+    .btn-app { background: #059669; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+    .btn-rej { background: #dc2626; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/admin/orders" class="nav-link">📦 Orders</a>
+    <a href="/admin/deposits" class="nav-link active">💰 Top-ups</a>
+    <a href="/admin/goods" class="nav-link">🏷️ Goods</a>
+    <a href="/admin/settings" class="nav-link">🏦 Settings</a>
+    <a href="/admin/consumers" class="nav-link">👤 Users</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <h2 style="color:#c084fc;margin-bottom:16px;">Deposit Receipt Verifications</h2>
+  <div id="dep-container" class="grid"></div>
+
+  <script>
+    async function loadDeposits() {
+      const list = await (await fetch('/api/admin/deposits')).json();
+      const container = document.getElementById('dep-container');
+
+      if (!list || list.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;">No deposit records found.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(d => `
+        <div class="card">
+          <a href="/uploads/${d.receipt_filename}" target="_blank">
+            <img src="/uploads/${d.receipt_filename}" class="img" alt="Receipt">
+          </a>
+          <div class="body">
+            <strong>${d.email}</strong>
+            <div style="font-size:20px;font-weight:900;color:#34d399;">$${parseFloat(d.amount).toFixed(2)}</div>
+            <div style="font-size:11px;color:#94a3b8;">Status: ${d.status.toUpperCase()}</div>
+            ${d.status === 'pending' ? `
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button class="btn-app" onclick="process(${d.id}, 'approve')">Approve</button>
+                <button class="btn-rej" onclick="process(${d.id}, 'reject')">Reject</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function process(id, act) {
+      if (confirm(`Confirm ${act}?`)) {
+        await fetch(`/api/admin/deposits/${id}/${act}`, { method: 'POST' });
+        loadDeposits();
+      }
+    }
+    loadDeposits();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

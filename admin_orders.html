@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin - Order Tracking</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #2b0b3f, #0a0212); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+    .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-completed { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .btn-complete { background: #059669; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/admin/orders" class="nav-link active">📦 Orders</a>
+    <a href="/admin/deposits" class="nav-link">💰 Top-ups</a>
+    <a href="/admin/goods" class="nav-link">🏷️ Goods</a>
+    <a href="/admin/settings" class="nav-link">🏦 Settings</a>
+    <a href="/admin/consumers" class="nav-link">👤 Users</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <h2 style="color:#c084fc;margin-bottom:16px;">Orders Placed by Consumers</h2>
+  <div id="orders-container"></div>
+
+  <script>
+    async function loadOrders() {
+      const list = await (await fetch('/api/admin/orders')).json();
+      const container = document.getElementById('orders-container');
+
+      if (!list || list.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;">No orders placed yet.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(o => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <strong>Order #${o.id}</strong> — <span style="color:#c084fc;">${o.email}</span>
+            </div>
+            <span class="badge ${o.status === 'completed' ? 'badge-completed' : 'badge-pending'}">${o.status.toUpperCase()}</span>
+          </div>
+          <p style="font-size:14px;color:#e2e8f0;margin-bottom:8px;">${o.items_summary}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
+            <div>
+              <span style="font-size:16px;font-weight:900;color:#34d399;">$${parseFloat(o.total_amount).toFixed(2)}</span>
+              <span style="font-size:11px;color:#94a3b8;margin-left:8px;">${o.created_at}</span>
+            </div>
+            ${o.status === 'pending' ? `<button class="btn-complete" onclick="markComplete(${o.id})">Mark Delivered / Complete</button>` : '<span style="color:#34d399;font-size:12px;font-weight:700;">✓ Delivered</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function markComplete(id) {
+      if (confirm('Mark this order as delivered/completed?')) {
+        await fetch(`/api/admin/orders/${id}/complete`, { method: 'POST' });
+        loadOrders();
+      }
+    }
+
+    loadOrders();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

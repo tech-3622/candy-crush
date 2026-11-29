@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
+    body { background: radial-gradient(circle at 50% 10%, #2b0b3f, #0a0212); color: #fff; min-height: 100vh; padding: 16px; }
+    .header-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo-badge { font-size: 20px; font-weight: 900; letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 12px #c084fc; }
+    .logout-btn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; }
+
+    .section-card { background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(12px); padding: 20px; border-radius: 20px; margin-bottom: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+    .section-title { font-size: 17px; font-weight: 800; letter-spacing: 1px; color: #c084fc; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 600px) { .form-grid { grid-template-columns: 1fr 1fr; } .full-width { grid-column: span 2; } }
+
+    .input-field { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; font-size: 14px; outline: none; user-select: auto; }
+    .input-field:focus { border-color: #ec4899; box-shadow: 0 0 10px rgba(236, 72, 153, 0.4); }
+
+    .glow-btn { background: linear-gradient(135deg, #9333ea, #ec4899); color: white; border: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 999px; cursor: pointer; margin-top: 10px; }
+    .btn-approve { background: #059669; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+    .btn-reject { background: #dc2626; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+
+    .goods-card-grid, .deposit-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 480px) { .goods-card-grid, .deposit-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 800px) { .goods-card-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .good-card, .deposit-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .good-img, .receipt-img { width: 100%; height: 160px; object-fit: cover; background: #111; cursor: pointer; }
+    .good-body, .deposit-body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
+
+    .badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+    .badge-quality { background: rgba(192, 132, 252, 0.2); border: 1px solid #c084fc; color: #e9d5ff; }
+    .badge-quantity { background: rgba(59, 130, 246, 0.2); border: 1px solid #60a5fa; color: #bfdbfe; }
+
+    .consumer-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 500px) { .consumer-grid { grid-template-columns: repeat(2, 1fr); } }
+    .consumer-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; }
+    .consumer-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  </style>
+</head>
+<body>
+
+  <header class="header-nav">
+    <div class="logo-badge">ADMIN CONTROL</div>
+    <a href="/logout" class="logout-btn">Log Out</a>
+  </header>
+
+  <!-- PENDING DEPOSIT VERIFICATIONS -->
+  <section class="section-card">
+    <h2 class="section-title">💰 Pending Top-Up Receipts</h2>
+    <div id="deposits-container" class="deposit-grid"></div>
+  </section>
+
+  <!-- BANK DETAILS -->
+  <section class="section-card">
+    <h2 class="section-title">💳 Bank & Payment Details</h2>
+    <form id="bank-form" class="form-grid">
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">BANK NAME</label>
+        <input type="text" id="bank_name" class="input-field" placeholder="Chase / Zenith">
+      </div>
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">ACCOUNT NUMBER</label>
+        <input type="text" id="account_number" class="input-field" placeholder="0123456789">
+      </div>
+      <div class="full-width">
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">ACCOUNT HOLDER NAME</label>
+        <input type="text" id="account_name" class="input-field" placeholder="Account Name">
+      </div>
+      <div class="full-width">
+        <button type="submit" class="glow-btn">Save Bank Info</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- PICKUP LOCATION -->
+  <section class="section-card">
+    <h2 class="section-title">📍 Pickup Location & Photo</h2>
+    <form id="pickup-form" class="form-grid" enctype="multipart/form-data">
+      <div class="full-width">
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">PICKUP ADDRESS / LANDMARK</label>
+        <input type="text" id="pickup_address" class="input-field" placeholder="124 Main Street, Gate B">
+      </div>
+      <div class="full-width">
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">PICKUP INSTRUCTIONS</label>
+        <input type="text" id="pickup_instructions" class="input-field" placeholder="Ring bell at gate">
+      </div>
+      <div class="full-width">
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">UPLOAD PICKUP PHOTO (Landmark/Guide)</label>
+        <input type="file" id="pickup_image" class="input-field" accept="image/*">
+      </div>
+      <div class="full-width">
+        <button type="submit" class="glow-btn">Save Pickup Location</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ADD GOODS -->
+  <section class="section-card">
+    <h2 class="section-title">📦 Add New Goods</h2>
+    <form id="add-good-form" class="form-grid" enctype="multipart/form-data">
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">NAME</label>
+        <input type="text" id="good_name" class="input-field" required>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">PRICE ($)</label>
+        <input type="number" step="0.01" id="good_price" class="input-field" required>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">QUALITY</label>
+        <input type="text" id="good_quality" class="input-field" required>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">QUANTITY</label>
+        <input type="number" id="good_quantity" class="input-field" value="1" min="1" required>
+      </div>
+      <div class="full-width">
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">IMAGE FILE</label>
+        <input type="file" id="good_image" class="input-field" accept="image/*" required>
+      </div>
+      <div class="full-width">
+        <button type="submit" class="glow-btn">Publish Good</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- LIVE GOODS -->
+  <section class="section-card">
+    <h2 class="section-title">📋 Live Goods Inventory</h2>
+    <div id="goods-container" class="goods-card-grid"></div>
+  </section>
+
+  <!-- CONSUMER ACCOUNTS -->
+  <section class="section-card">
+    <h2 class="section-title">👤 Create Consumer Account</h2>
+    <form id="consumer-form" class="form-grid">
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">EMAIL</label>
+        <input type="email" id="consumer_email" class="input-field" required>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">PASSWORD</label>
+        <input type="password" id="consumer_password" class="input-field" required>
+      </div>
+      <div class="full-width">
+        <button type="submit" class="glow-btn">Create Consumer</button>
+      </div>
+    </form>
+    <h3 style="font-size:14px;color:#c084fc;margin: 20px 0 12px 0;">Registered Consumers:</h3>
+    <div id="consumers-container" class="consumer-grid"></div>
+  </section>
+
+  <script>
+    // --- LOAD DEPOSITS ---
+    async function loadDeposits() {
+      const res = await fetch('/api/admin/deposits');
+      const list = await res.json();
+      const container = document.getElementById('deposits-container');
+
+      if (!list || list.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:14px;">No pending deposit receipts.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(d => `
+        <div class="deposit-card">
+          <a href="/uploads/${d.receipt_filename}" target="_blank">
+            <img src="/uploads/${d.receipt_filename}" class="receipt-img" alt="Receipt">
+          </a>
+          <div class="deposit-body">
+            <h4 style="color:#fff;">${d.email}</h4>
+            <div style="font-size:20px;font-weight:900;color:#34d399;">$${parseFloat(d.amount).toFixed(2)}</div>
+            <p style="font-size:11px;color:#94a3b8;">Sent: ${d.created_at}</p>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn-approve" onclick="processDeposit(${d.id}, 'approve')">Approve & Credit</button>
+              <button class="btn-reject" onclick="processDeposit(${d.id}, 'reject')">Reject</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function processDeposit(id, action) {
+      if (confirm(`Confirm ${action} this deposit?`)) {
+        await fetch(`/api/admin/deposits/${id}/${action}`, { method: 'POST' });
+        loadDeposits();
+        loadConsumers();
+      }
+    }
+
+    // --- LOAD SETTINGS ---
+    async function loadSettings() {
+      const res = await fetch('/api/settings');
+      const data = await res.json();
+      document.getElementById('bank_name').value = data.bank_name || '';
+      document.getElementById('account_number').value = data.account_number || '';
+      document.getElementById('account_name').value = data.account_name || '';
+      document.getElementById('pickup_address').value = data.pickup_address || '';
+      document.getElementById('pickup_instructions').value = data.pickup_instructions || '';
+    }
+
+    document.getElementById('bank-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/settings/bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bank_name: document.getElementById('bank_name').value,
+          account_number: document.getElementById('account_number').value,
+          account_name: document.getElementById('account_name').value
+        })
+      });
+      alert('Bank Details Saved!');
+    });
+
+    document.getElementById('pickup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('pickup_address', document.getElementById('pickup_address').value);
+      formData.append('pickup_instructions', document.getElementById('pickup_instructions').value);
+      const file = document.getElementById('pickup_image').files[0];
+      if (file) formData.append('pickup_image', file);
+
+      await fetch('/api/settings/pickup', { method: 'POST', body: formData });
+      alert('Pickup Details Saved!');
+    });
+
+    // --- GOODS ---
+    async function loadGoods() {
+      const res = await fetch('/api/goods');
+      const goods = await res.json();
+      const container = document.getElementById('goods-container');
+
+      if (!goods || goods.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:14px;">No goods available.</p>';
+        return;
+      }
+
+      container.innerHTML = goods.map(item => `
+        <div class="good-card">
+          <img src="/uploads/${item.image_filename}" class="good-img" alt="${item.name}">
+          <div class="good-body">
+            <div style="font-weight:800;">${item.name}</div>
+            <div style="font-size:18px;font-weight:900;color:#34d399;">$${parseFloat(item.price).toFixed(2)}</div>
+            <div style="display:flex;gap:6px;">
+              <span class="badge badge-quality">${item.quality}</span>
+              <span class="badge badge-quantity">Stock: ${item.quantity}</span>
+            </div>
+            <button style="background:transparent;border:1px solid #ef4444;color:#fca5a5;padding:6px;border-radius:6px;margin-top:10px;cursor:pointer;" onclick="deleteGood(${item.id})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('add-good-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('name', document.getElementById('good_name').value);
+      formData.append('price', document.getElementById('good_price').value);
+      formData.append('quality', document.getElementById('good_quality').value);
+      formData.append('quantity', document.getElementById('good_quantity').value);
+      formData.append('image', document.getElementById('good_image').files[0]);
+
+      await fetch('/api/goods', { method: 'POST', body: formData });
+      document.getElementById('add-good-form').reset();
+      loadGoods();
+    });
+
+    async function deleteGood(id) {
+      if (confirm('Delete item?')) {
+        await fetch(`/api/goods/delete/${id}`, { method: 'POST' });
+        loadGoods();
+      }
+    }
+
+    // --- CONSUMERS ---
+    async function loadConsumers() {
+      const res = await fetch('/api/consumers');
+      const consumers = await res.json();
+      const container = document.getElementById('consumers-container');
+
+      if (!consumers || consumers.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No consumers yet.</p>';
+        return;
+      }
+
+      container.innerHTML = consumers.map(c => `
+        <div class="consumer-card">
+          <div class="consumer-avatar">${c.email[0].toUpperCase()}</div>
+          <div>
+            <h4>${c.email}</h4>
+            <p style="color:#34d399;font-weight:800;">Balance: $${parseFloat(c.wallet_balance || 0).toFixed(2)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('consumer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/consumers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('consumer_email').value,
+          password: document.getElementById('consumer_password').value
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('consumer-form').reset();
+        loadConsumers();
+      } else alert(data.message);
+    });
+
+    loadDeposits();
+    loadSettings();
+    loadGoods();
+    loadConsumers();
+  </script>
+</body>
+</html>

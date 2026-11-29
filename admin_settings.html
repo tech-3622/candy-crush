@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin - Store Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: radial-gradient(circle at 50% 10%, #2b0b3f, #0a0212); color: #fff; min-height: 100vh; padding: 14px; }
+    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
+    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    .input { width: 100%; padding: 10px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <a href="/admin/orders" class="nav-link">📦 Orders</a>
+    <a href="/admin/deposits" class="nav-link">💰 Top-ups</a>
+    <a href="/admin/goods" class="nav-link">🏷️ Goods</a>
+    <a href="/admin/settings" class="nav-link active">🏦 Settings</a>
+    <a href="/admin/consumers" class="nav-link">👤 Users</a>
+    <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
+  </nav>
+
+  <div class="card">
+    <h3 style="color:#c084fc;margin-bottom:12px;">Bank Details</h3>
+    <form id="b-form">
+      <input type="text" id="b-name" class="input" placeholder="Bank Name">
+      <input type="text" id="b-acc" class="input" placeholder="Account Number">
+      <input type="text" id="b-holder" class="input" placeholder="Account Name">
+      <button type="submit" style="background:#059669;color:#fff;border:none;padding:10px;border-radius:8px;width:100%;font-weight:800;cursor:pointer;">Save Bank</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="color:#c084fc;margin-bottom:12px;">Pickup Location</h3>
+    <form id="p-form">
+      <input type="text" id="p-addr" class="input" placeholder="Address / Landmark">
+      <input type="text" id="p-note" class="input" placeholder="Instructions">
+      <input type="file" id="p-img" class="input" accept="image/*">
+      <button type="submit" style="background:#059669;color:#fff;border:none;padding:10px;border-radius:8px;width:100%;font-weight:800;cursor:pointer;">Save Pickup</button>
+    </form>
+  </div>
+
+  <script>
+    async function load() {
+      const s = await (await fetch('/api/settings')).json();
+      document.getElementById('b-name').value = s.bank_name || '';
+      document.getElementById('b-acc').value = s.account_number || '';
+      document.getElementById('b-holder').value = s.account_name || '';
+      document.getElementById('p-addr').value = s.pickup_address || '';
+      document.getElementById('p-note').value = s.pickup_instructions || '';
+    }
+
+    document.getElementById('b-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/settings/bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bank_name: document.getElementById('b-name').value,
+          account_number: document.getElementById('b-acc').value,
+          account_name: document.getElementById('b-holder').value
+        })
+      });
+      alert('Bank saved!');
+    });
+
+    document.getElementById('p-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('pickup_address', document.getElementById('p-addr').value);
+      fd.append('pickup_instructions', document.getElementById('p-note').value);
+      const f = document.getElementById('p-img').files[0];
+      if (f) fd.append('pickup_image', f);
+      await fetch('/api/settings/pickup', { method: 'POST', body: fd });
+      alert('Pickup saved!');
+    });
+    load();
+  </script>
+<script src="/autologout.js"></script></body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Store - Consumer Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
+    body { background: radial-gradient(circle at 50% 10%, #200b30, #08020d); color: #fff; min-height: 100vh; padding: 16px; }
+
+    .header-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .wallet-pill { background: linear-gradient(135deg, #059669, #10b981); padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 15px rgba(16,185,129,0.3); }
+
+    .section-card { background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(12px); padding: 20px; border-radius: 20px; margin-bottom: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+    .section-title { font-size: 17px; font-weight: 800; letter-spacing: 1px; color: #c084fc; margin-bottom: 16px; }
+
+    .input-field { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; font-size: 14px; outline: none; margin-bottom: 12px; user-select: auto; }
+
+    .glow-btn { background: linear-gradient(135deg, #9333ea, #ec4899); color: white; border: none; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 999px; cursor: pointer; width: 100%; }
+    .glow-btn:active { transform: scale(0.97); }
+
+    .goods-card-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 480px) { .goods-card-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 800px) { .goods-card-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .good-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .good-img { width: 100%; height: 160px; object-fit: cover; background: #111; }
+    .good-body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
+
+    .cart-summary { background: rgba(0,0,0,0.6); border: 1px dashed rgba(255,255,255,0.25); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .cart-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; }
+
+    .pickup-reveal-box { background: rgba(16, 185, 129, 0.15); border: 2px solid #10b981; border-radius: 18px; padding: 18px; margin-top: 16px; display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="header-nav">
+    <div>
+      <div id="user-email" style="font-size:13px;color:#cbd5e1;">Logged in</div>
+      <div id="wallet-display" class="wallet-pill" style="margin-top:6px;">Balance: $0.00</div>
+    </div>
+    <a href="/logout" style="color:#fca5a5;font-size:13px;font-weight:700;text-decoration:none;">Log Out</a>
+  </header>
+
+  <!-- WALLET TOP-UP CARD -->
+  <section class="section-card">
+    <h2 class="section-title">💳 Top Up Wallet</h2>
+    <div style="background:rgba(255,255,255,0.04);border-radius:12px;padding:12px;margin-bottom:14px;font-size:13px;line-height:1.7;">
+      <strong>Transfer to store account:</strong><br>
+      Bank: <span id="bank-name" style="color:#c084fc;">-</span><br>
+      Account #: <span id="bank-acc" style="color:#34d399;font-weight:800;user-select:all;">-</span><br>
+      Name: <span id="bank-holder">-</span>
+    </div>
+
+    <form id="deposit-form" enctype="multipart/form-data">
+      <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">AMOUNT TRANSFERRED ($)</label>
+      <input type="number" step="0.01" id="dep_amount" class="input-field" placeholder="100.00" required>
+
+      <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">UPLOAD PAYMENT RECEIPT PHOTO</label>
+      <input type="file" id="dep_receipt" class="input-field" accept="image/*" required>
+
+      <button type="submit" class="glow-btn">Submit Proof of Payment</button>
+    </form>
+  </section>
+
+  <!-- CART CARD -->
+  <section class="section-card">
+    <h2 class="section-title">🛒 My Shopping Cart</h2>
+    <div class="cart-summary">
+      <div id="cart-items-container">
+        <p style="color:#94a3b8;font-size:13px;">Your cart is empty.</p>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:16px;font-weight:900;">
+        <span>Total:</span>
+        <span id="cart-total" style="color:#34d399;">$0.00</span>
+      </div>
+    </div>
+    <button id="checkout-btn" class="glow-btn" style="background:#059669;">Pay with Wallet & Order</button>
+
+    <!-- SUCCESS REVEAL CARD (PICKUP LOCATION & PHOTO) -->
+    <div id="pickup-reveal" class="pickup-reveal-box">
+      <h3 style="color:#10b981;font-size:18px;margin-bottom:8px;">🎉 ORDER COMPLETED!</h3>
+      <p style="font-size:13px;margin-bottom:12px;">Here is your pickup location:</p>
+      <div style="font-weight:800;font-size:14px;" id="order-pickup-address"></div>
+      <p style="font-size:12px;color:#94a3b8;margin:4px 0 12px 0;" id="order-pickup-instructions"></p>
+      <img id="order-pickup-img" style="width:100%;height:180px;object-fit:cover;border-radius:12px;display:none;" alt="Pickup Guide">
+    </div>
+  </section>
+
+  <!-- GOODS CATALOG (CARDS) -->
+  <section class="section-card">
+    <h2 class="section-title">🛍️ Available Goods</h2>
+    <div id="goods-container" class="goods-card-grid"></div>
+  </section>
+
+  <script>
+    let cart = {}; // { good_id: { good, qty } }
+    let allGoods = [];
+
+    async function loadProfile() {
+      const res = await fetch('/api/consumer/profile');
+      const data = await res.json();
+      document.getElementById('user-email').textContent = data.email || 'Consumer';
+      document.getElementById('wallet-display').textContent = `Balance: $${parseFloat(data.wallet_balance || 0).toFixed(2)}`;
+    }
+
+    async function loadBankInfo() {
+      const res = await fetch('/api/settings');
+      const data = await res.json();
+      document.getElementById('bank-name').textContent = data.bank_name || 'Not set';
+      document.getElementById('bank-acc').textContent = data.account_number || 'Not set';
+      document.getElementById('bank-holder').textContent = data.account_name || 'Not set';
+    }
+
+    document.getElementById('deposit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('amount', document.getElementById('dep_amount').value);
+      formData.append('receipt', document.getElementById('dep_receipt').files[0]);
+
+      const res = await fetch('/api/consumer/deposit', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (data.success) {
+        alert('Receipt submitted! Admin will verify and credit your wallet.');
+        document.getElementById('deposit-form').reset();
+      } else {
+        alert(data.message || 'Error submitting deposit');
+      }
+    });
+
+    async function loadCatalog() {
+      const res = await fetch('/api/goods');
+      allGoods = await res.json();
+      const container = document.getElementById('goods-container');
+
+      const available = allGoods.filter(g => g.quantity > 0);
+      if (available.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:14px;">No goods in stock currently.</p>';
+        return;
+      }
+
+      container.innerHTML = available.map(item => `
+        <div class="good-card">
+          <img src="/uploads/${item.image_filename}" class="good-img" alt="${item.name}">
+          <div class="good-body">
+            <div style="font-weight:800;font-size:15px;">${item.name}</div>
+            <div style="font-size:18px;font-weight:900;color:#34d399;">$${parseFloat(item.price).toFixed(2)}</div>
+            <div style="display:flex;gap:6px;margin:6px 0;">
+              <span style="font-size:11px;background:rgba(192,132,252,0.2);color:#e9d5ff;padding:3px 6px;border-radius:4px;">${item.quality}</span>
+              <span style="font-size:11px;background:rgba(59,130,246,0.2);color:#bfdbfe;padding:3px 6px;border-radius:4px;">In Stock: ${item.quantity}</span>
+            </div>
+            <button class="glow-btn" style="padding:8px 16px;font-size:12px;margin-top:auto;" onclick="addToCart(${item.id})">Add to Cart</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const good = allGoods.find(g => g.id === id);
+      if (!good) return;
+
+      if (!cart[id]) cart[id] = { ...good, qty: 1 };
+      else if (cart[id].qty < good.quantity) cart[id].qty++;
+      else return alert('Cannot add more than available stock');
+
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const items = Object.values(cart);
+
+      if (items.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;font-size:13px;">Your cart is empty.</p>';
+        document.getElementById('cart-total').textContent = '$0.00';
+        return;
+      }
+
+      let total = 0;
+      container.innerHTML = items.map(i => {
+        const cost = i.price * i.qty;
+        total += cost;
+        return `
+          <div class="cart-item">
+            <span>${i.name} (x${i.qty})</span>
+            <span style="color:#34d399;">$${cost.toFixed(2)}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
+    }
+
+    document.getElementById('checkout-btn').addEventListener('click', async () => {
+      const items = Object.keys(cart).map(id => ({ id: parseInt(id), qty: cart[id].qty }));
+      if (items.length === 0) return alert('Your cart is empty');
+
+      const res = await fetch('/api/consumer/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cart: items })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        cart = {};
+        renderCart();
+        loadProfile();
+        loadCatalog();
+
+        // Reveal Pickup Box
+        const box = document.getElementById('pickup-reveal');
+        document.getElementById('order-pickup-address').textContent = `📍 Address: ${data.pickup.pickup_address || 'Confirmed'}`;
+        document.getElementById('order-pickup-instructions').textContent = `Note: ${data.pickup.pickup_instructions || 'Collect at desk'}`;
+
+        const img = document.getElementById('order-pickup-img');
+        if (data.pickup.pickup_image) {
+          img.src = '/uploads/' + data.pickup.pickup_image;
+          img.style.display = 'block';
+        }
+        box.style.display = 'block';
+        box.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        alert(data.message || 'Checkout failed');
+      }
+    });
+
+    loadProfile();
+    loadBankInfo();
+    loadCatalog();
+  </script>
+</body>
+</html>
