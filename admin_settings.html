@@ -12,6 +12,7 @@
     .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
     .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
     .input { width: 100%; padding: 10px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; margin-bottom: 10px; }
+    .btn-backup { background: linear-gradient(135deg, #3b82f6, #06b6d4); color: white; border: none; padding: 12px; border-radius: 8px; width: 100%; font-weight: 800; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -23,6 +24,13 @@
     <a href="/admin/consumers" class="nav-link">👤 Users</a>
     <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
   </nav>
+
+  <!-- DATABASE BACKUP CARD -->
+  <div class="card" style="border-color:#3b82f6;background:rgba(59,130,246,0.08);">
+    <h3 style="color:#60a5fa;margin-bottom:8px;">💾 Telegram Database Backup</h3>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">Sends a full copy of your database file (users, balances, orders) directly into your Telegram chat.</p>
+    <button class="btn-backup" onclick="triggerBackup()">Backup Database to Telegram Now</button>
+  </div>
 
   <div class="card">
     <h3 style="color:#c084fc;margin-bottom:12px;">Bank Details</h3>
@@ -54,6 +62,16 @@
       document.getElementById('p-note').value = s.pickup_instructions || '';
     }
 
+    async function triggerBackup() {
+      const res = await fetch('/api/admin/backup-db', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        alert('Database backup file successfully sent to your Telegram!');
+      } else {
+        alert('Failed to send backup. Check Telegram connection.');
+      }
+    }
+
     document.getElementById('b-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       await fetch('/api/settings/bank', {
@@ -80,5 +98,5 @@
     });
     load();
   </script>
-<script src="/autologout.js"></script></body>
+</body>
 </html>

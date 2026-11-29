@@ -4,11 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Candy Crush Pure JS/CSS</title>
+  
+  <!-- PWA Headers -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#29103c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="game-wrapper">
-    <!-- Header HUD -->
     <header class="hud">
       <div class="stat-box">
         <span class="label">SCORE</span>
@@ -28,16 +37,13 @@
       </div>
     </header>
 
-    <!-- Main Board -->
     <main id="board-shell" class="board-container">
       <div id="board" class="board"></div>
       <canvas id="fx-canvas"></canvas>
       <div id="shuffle-banner" class="banner hidden">SHUFFLING!</div>
     </main>
 
-    <!-- Modals -->
     <div id="modal-overlay" class="modal-overlay">
-      <!-- Start Modal -->
       <div id="start-modal" class="modal-card">
         <h2>LEVEL 1</h2>
         <div class="modal-desc">
@@ -47,7 +53,6 @@
         <button id="start-btn" class="glow-btn">PLAY</button>
       </div>
 
-      <!-- Victory Modal -->
       <div id="win-modal" class="modal-card hidden">
         <h2>SWEET!</h2>
         <p class="subtitle">LEVEL COMPLETED</p>
@@ -60,7 +65,6 @@
         <button id="next-lvl-btn" class="glow-btn">NEXT LEVEL</button>
       </div>
 
-      <!-- Defeat Modal -->
       <div id="lose-modal" class="modal-card hidden">
         <h2>OUT OF MOVES!</h2>
         <p class="subtitle">Try again to clear the jelly</p>
@@ -71,5 +75,12 @@
   </div>
 
   <script src="script.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(console.error);
+      });
+    }
+  </script>
 </body>
 </html>

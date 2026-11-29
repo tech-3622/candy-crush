@@ -15,6 +15,7 @@
     .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
     .badge-completed { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
     .btn-complete { background: #059669; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+    .pin-badge { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px dashed #a855f7; padding: 3px 8px; border-radius: 6px; font-weight: 900; letter-spacing: 1px; }
   </style>
 </head>
 <body>
@@ -27,7 +28,7 @@
     <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
   </nav>
 
-  <h2 style="color:#c084fc;margin-bottom:16px;">Orders Placed by Consumers</h2>
+  <h2 style="color:#c084fc;margin-bottom:16px;">Customer Orders & Verification</h2>
   <div id="orders-container"></div>
 
   <script>
@@ -49,19 +50,23 @@
             <span class="badge ${o.status === 'completed' ? 'badge-completed' : 'badge-pending'}">${o.status.toUpperCase()}</span>
           </div>
           <p style="font-size:14px;color:#e2e8f0;margin-bottom:8px;">${o.items_summary}</p>
+          <div style="margin-bottom:10px;">
+            <span style="font-size:12px;color:#cbd5e1;">Customer PIN: </span>
+            <span class="pin-badge">${o.pickup_pin || 'N/A'}</span>
+          </div>
           <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
             <div>
               <span style="font-size:16px;font-weight:900;color:#34d399;">$${parseFloat(o.total_amount).toFixed(2)}</span>
               <span style="font-size:11px;color:#94a3b8;margin-left:8px;">${o.created_at}</span>
             </div>
-            ${o.status === 'pending' ? `<button class="btn-complete" onclick="markComplete(${o.id})">Mark Delivered / Complete</button>` : '<span style="color:#34d399;font-size:12px;font-weight:700;">✓ Delivered</span>'}
+            ${o.status === 'pending' ? `<button class="btn-complete" onclick="markComplete(${o.id})">Verify PIN & Complete</button>` : '<span style="color:#34d399;font-size:12px;font-weight:700;">✓ Delivered</span>'}
           </div>
         </div>
       `).join('');
     }
 
     async function markComplete(id) {
-      if (confirm('Mark this order as delivered/completed?')) {
+      if (confirm('Verify PIN matches customer before marking completed?')) {
         await fetch(`/api/admin/orders/${id}/complete`, { method: 'POST' });
         loadOrders();
       }
@@ -69,5 +74,5 @@
 
     loadOrders();
   </script>
-<script src="/autologout.js"></script></body>
+</body>
 </html>

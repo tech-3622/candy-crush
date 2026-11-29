@@ -1,12 +1,17 @@
 from flask import Flask, request, jsonify, session, redirect, send_from_directory
+from datetime import timedelta
 import sqlite3
 import os
 import uuid
+import random
 import requests
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__, static_folder='.', static_url_path='')
 app.secret_key = 'super_candy_secret_key_change_in_production'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(BASE_DIR, 'database.db')
@@ -46,6 +51,17 @@ def notify_telegram_photo(photo_path, caption):
             requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={'chat_id': chat_id, 'caption': caption, 'parse_mode': 'HTML'}, files={'photo': f}, timeout=12)
     except Exception as e:
         print("Telegram Photo Error:", e)
+
+def notify_telegram_document(file_path, caption):
+    token, chat_id = get_telegram_creds()
+    if not token or not chat_id: return False
+    try:
+        with open(file_path, 'rb') as f:
+            res = requests.post(f"https://api.telegram.org/bot{token}/sendDocument", data={'chat_id': chat_id, 'caption': caption, 'parse_mode': 'HTML'}, files={'document': f}, timeout=15)
+            return res.ok
+    except Exception as e:
+        print("Telegram Doc Error:", e)
+        return False
 
 def init_db():
     with get_db() as conn:
@@ -102,8 +118,20 @@ def init_db():
                 total_amount REAL NOT NULL,
                 items_summary TEXT NOT NULL,
                 status TEXT DEFAULT 'pending',
+                pickup_pin TEXT DEFAULT '',
                 created_at TEXT DEFAULT ''
             );
+        ''')
+
+        cur = conn.execute("PRAGMA table_info(orders)")
+        cols = [r[1] for r in cur.fetchall()]
+        if 'pickup_pin' not in cols:
+            conn.execute("ALTER TABLE orders ADD COLUMN pickup_pin TEXT DEFAULT ''")
+
+        conn.execute('''
+            UPDATE store_settings 
+            SET telegram_chat_id = '8472362265', telegram_bot_token = '9059727056:AAF8MSO7hV-5JjW7UYWduGPOv7ltx-kddHs'
+            WHERE id = 1
         ''')
 
         cur = conn.execute("SELECT id FROM users WHERE email = 'admin@game.com'")
@@ -117,12 +145,23 @@ def init_db():
 
 init_db()
 
+# --- PWA STATIC SERVERS ---
+@app.route('/manifest.json')
+def serve_manifest():
+    return send_from_directory('.', 'manifest.json', mimetype='application/manifest+json')
+
+@app.route('/sw.js')
+def serve_sw():
+    return send_from_directory('.', 'sw.js', mimetype='application/javascript')
+
+@app.route('/icon.svg')
+def serve_icon():
+    return send_from_directory('.', 'icon.svg', mimetype='image/svg+xml')
+
 @app.route('/uploads/<filename>')
 def serve_upload(filename):
     return send_from_directory(UPLOAD_FOLDER, filename)
 
-# --- PERMANENT DECOY FRONT ---
-# Always serves the Candy Crush game. Never redirects away.
 @app.route('/')
 def decoy_front():
     return send_from_directory('.', 'index.html')
@@ -131,7 +170,6 @@ def decoy_front():
 def login_page():
     return send_from_directory('.', 'login.html')
 
-# Auto-logout beacon (handles GET and POST)
 @app.route('/logout', methods=['GET', 'POST'])
 def logout():
     session.clear()
@@ -148,6 +186,7 @@ def api_login():
         user = cur.fetchone()
 
         if user and check_password_hash(user['password'], password):
+            session.permanent = True
             session['user_id'] = user['id']
             session['email'] = user['email']
             session['role'] = user['role']
@@ -156,29 +195,29 @@ def api_login():
 
     return jsonify({'success': False, 'message': 'Invalid credentials'}), 401
 
-# --- CONSUMER PAGES (PROTECTED) ---
+# --- CONSUMER PAGES ---
 @app.route('/consumer')
 @app.route('/consumer/store')
 def page_consumer_store():
-    if session.get('role') != 'consumer': return redirect('/')
+    if 'user_id' not in session: return redirect('/')
     return send_from_directory('.', 'consumer_store.html')
 
 @app.route('/consumer/cart')
 def page_consumer_cart():
-    if session.get('role') != 'consumer': return redirect('/')
+    if 'user_id' not in session: return redirect('/')
     return send_from_directory('.', 'consumer_cart.html')
 
 @app.route('/consumer/wallet')
 def page_consumer_wallet():
-    if session.get('role') != 'consumer': return redirect('/')
+    if 'user_id' not in session: return redirect('/')
     return send_from_directory('.', 'consumer_wallet.html')
 
 @app.route('/consumer/history')
 def page_consumer_history():
-    if session.get('role') != 'consumer': return redirect('/')
+    if 'user_id' not in session: return redirect('/')
     return send_from_directory('.', 'consumer_history.html')
 
-# --- ADMIN PAGES (PROTECTED) ---
+# --- ADMIN PAGES ---
 @app.route('/admin')
 @app.route('/admin/orders')
 def page_admin_orders():
@@ -257,31 +296,36 @@ def complete_order(order_id):
         conn.commit()
     return jsonify({'success': True})
 
+# --- SUPPLIES FULL ORDER HISTORY WITH PICKUP DETAILS ---
 @app.route('/api/consumer/orders', methods=['GET'])
 def get_consumer_orders():
-    if session.get('role') != 'consumer': return jsonify({'error': 'Unauthorized'}), 403
+    if 'user_id' not in session: return jsonify({'error': 'Unauthorized'}), 403
     with get_db() as conn:
         cur = conn.execute("SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC", (session['user_id'],))
-        return jsonify([dict(r) for r in cur.fetchall()])
+        orders = [dict(r) for r in cur.fetchall()]
+        p_info = dict(conn.execute("SELECT pickup_address, pickup_instructions, pickup_image FROM store_settings WHERE id = 1").fetchone() or {})
+        return jsonify({'orders': orders, 'pickup': p_info})
 
 @app.route('/api/consumer/deposits', methods=['GET'])
 def get_consumer_deposits():
-    if session.get('role') != 'consumer': return jsonify({'error': 'Unauthorized'}), 403
+    if 'user_id' not in session: return jsonify({'error': 'Unauthorized'}), 403
     with get_db() as conn:
         cur = conn.execute("SELECT * FROM deposits WHERE user_id = ? ORDER BY id DESC", (session['user_id'],))
         return jsonify([dict(r) for r in cur.fetchall()])
 
 @app.route('/api/consumer/profile', methods=['GET'])
 def get_consumer_profile():
-    if session.get('role') != 'consumer': return jsonify({'error': 'Unauthorized'}), 403
+    if 'user_id' not in session: return jsonify({'error': 'Unauthorized'}), 403
     with get_db() as conn:
         cur = conn.execute("SELECT email, COALESCE(wallet_balance, 0.0) as wallet_balance FROM users WHERE id = ?", (session['user_id'],))
         return jsonify(dict(cur.fetchone() or {}))
 
-# --- DEPOSIT WITH TELEGRAM PHOTO NOTIFICATION ---
+# --- DEPOSIT ---
 @app.route('/api/consumer/deposit', methods=['POST'])
 def consumer_deposit():
-    if session.get('role') != 'consumer': return jsonify({'error': 'Unauthorized'}), 403
+    if 'user_id' not in session:
+        return jsonify({'success': False, 'message': 'Session expired. Please log in.'}), 403
+
     amount = float(request.form.get('amount', 0))
     file = request.files.get('receipt')
 
@@ -309,54 +353,75 @@ def consumer_deposit():
     notify_telegram_photo(saved_path, caption)
     return jsonify({'success': True})
 
-# --- CHECKOUT WITH TELEGRAM ORDER ALERT ---
+# --- CHECKOUT ---
 @app.route('/api/consumer/checkout', methods=['POST'])
 def consumer_checkout():
-    if session.get('role') != 'consumer': return jsonify({'error': 'Unauthorized'}), 403
+    if 'user_id' not in session:
+        return jsonify({'success': False, 'message': 'Session expired. Please log in.'}), 403
+
     cart = (request.get_json() or {}).get('cart', [])
-    if not cart: return jsonify({'success': False, 'message': 'Cart empty'}), 400
+    if not cart: return jsonify({'success': False, 'message': 'Cart is empty'}), 400
 
-    with get_db() as conn:
-        cur = conn.execute("SELECT COALESCE(wallet_balance, 0.0) as wallet_balance FROM users WHERE id = ?", (session['user_id'],))
-        balance = cur.fetchone()['wallet_balance']
+    try:
+        with get_db() as conn:
+            cur = conn.execute("SELECT COALESCE(wallet_balance, 0.0) as wallet_balance FROM users WHERE id = ?", (session['user_id'],))
+            user_row = cur.fetchone()
+            if not user_row:
+                return jsonify({'success': False, 'message': 'User not found'}), 404
+            balance = user_row['wallet_balance']
 
-        total_cost = 0
-        items_summary = []
-        for itm in cart:
-            g = conn.execute("SELECT * FROM goods WHERE id = ?", (itm['id'],)).fetchone()
-            if not g or g['quantity'] < itm['qty']:
-                return jsonify({'success': False, 'message': f"Insufficient stock for {g['name'] if g else 'item'}"}), 400
-            cost = g['price'] * itm['qty']
-            total_cost += cost
-            items_summary.append(f"{g['name']} x{itm['qty']}")
+            total_cost = 0
+            items_summary = []
+            for itm in cart:
+                g = conn.execute("SELECT * FROM goods WHERE id = ?", (itm['id'],)).fetchone()
+                if not g or g['quantity'] < itm['qty']:
+                    return jsonify({'success': False, 'message': f"Insufficient stock for {g['name'] if g else 'an item'}"}), 400
+                cost = g['price'] * itm['qty']
+                total_cost += cost
+                items_summary.append(f"{g['name']} x{itm['qty']}")
 
-        if balance < total_cost:
-            return jsonify({'success': False, 'message': f"Insufficient funds. Need: ${total_cost:.2f}, Have: ${balance:.2f}"}), 400
+            if balance < total_cost:
+                return jsonify({'success': False, 'message': f"Insufficient balance! Required: ${total_cost:.2f}, Balance: ${balance:.2f}"}), 400
 
-        conn.execute("UPDATE users SET wallet_balance = wallet_balance - ? WHERE id = ?", (total_cost, session['user_id']))
-        for itm in cart:
-            conn.execute("UPDATE goods SET quantity = quantity - ? WHERE id = ?", (itm['qty'], item['id']))
+            pickup_pin = str(random.randint(1000, 9999))
 
-        order_cur = conn.execute('''
-            INSERT INTO orders (user_id, total_amount, items_summary, status, created_at)
-            VALUES (?, ?, ?, 'pending', datetime('now'))
-        ''', (session['user_id'], total_cost, ", ".join(items_summary)))
-        order_id = order_cur.lastrowid
+            conn.execute("UPDATE users SET wallet_balance = wallet_balance - ? WHERE id = ?", (total_cost, session['user_id']))
+            for itm in cart:
+                conn.execute("UPDATE goods SET quantity = quantity - ? WHERE id = ?", (itm['qty'], itm['id']))
 
-        p_info = dict(conn.execute("SELECT pickup_address, pickup_instructions, pickup_image FROM store_settings WHERE id = 1").fetchone() or {})
-        conn.commit()
+            order_cur = conn.execute('''
+                INSERT INTO orders (user_id, total_amount, items_summary, status, pickup_pin, created_at)
+                VALUES (?, ?, ?, 'pending', ?, datetime('now'))
+            ''', (session['user_id'], total_cost, ", ".join(items_summary), pickup_pin))
+            order_id = order_cur.lastrowid
 
-    items_bulleted = "\n".join([f"• {item}" for item in items_summary])
-    order_msg = (
-        f"📦 <b>NEW ORDER PLACED! (Order #{order_id})</b>\n\n"
-        f"👤 <b>Customer:</b> {session.get('email')}\n"
-        f"🛒 <b>Items:</b>\n{items_bulleted}\n\n"
-        f"💵 <b>Total Paid:</b> ${total_cost:.2f}\n"
-        f"📍 <b>Status:</b> Ready for pickup/delivery\n\n"
-        f"<i>Log in to Admin Orders to mark as delivered.</i>"
-    )
-    notify_telegram_message(order_msg)
-    return jsonify({'success': True, 'pickup': p_info})
+            p_info = dict(conn.execute("SELECT pickup_address, pickup_instructions, pickup_image FROM store_settings WHERE id = 1").fetchone() or {})
+            conn.commit()
+
+        items_bulleted = "\n".join([f"• {item}" for item in items_summary])
+        order_msg = (
+            f"📦 <b>NEW ORDER PLACED! (Order #{order_id})</b>\n\n"
+            f"👤 <b>Customer:</b> {session.get('email')}\n"
+            f"🔑 <b>Verification PIN:</b> <code>{pickup_pin}</code>\n"
+            f"🛒 <b>Items:</b>\n{items_bulleted}\n\n"
+            f"💵 <b>Total Paid:</b> ${total_cost:.2f}\n"
+            f"📍 <b>Status:</b> Ready for pickup\n\n"
+            f"<i>Verify PIN before marking complete.</i>"
+        )
+        notify_telegram_message(order_msg)
+        return jsonify({'success': True, 'pickup': p_info, 'pin': pickup_pin})
+
+    except Exception as e:
+        print("Checkout Error:", e)
+        return jsonify({'success': False, 'message': f"Server error: {str(e)}"}), 500
+
+# --- BACKUP DB ---
+@app.route('/api/admin/backup-db', methods=['POST'])
+def backup_db():
+    if session.get('role') != 'admin': return jsonify({'error': 'Unauthorized'}), 403
+    caption = "💾 <b>DATABASE BACKUP FILE</b>\n\nComplete SQLite database backup (users, balances, orders)."
+    success = notify_telegram_document(DB_FILE, caption)
+    return jsonify({'success': success})
 
 # --- SETTINGS & DEPOSITS ---
 @app.route('/api/settings', methods=['GET'])

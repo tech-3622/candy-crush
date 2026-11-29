@@ -10,11 +10,76 @@
     .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
     .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
     .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
-    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+    .card:active { transform: scale(0.98); border-color: #c084fc; }
     .badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
     .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
     .badge-completed { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
     .badge-rejected { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+
+    /* DETAIL MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 2, 18, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease-out;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 24px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.8);
+    }
+    .pin-display-box {
+      background: rgba(0,0,0,0.5);
+      border: 2px dashed #34d399;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .pin-digits {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #34d399;
+      text-shadow: 0 0 15px rgba(52, 211, 153, 0.6);
+    }
+    .pickup-img-box {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    .close-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 10px;
+      border-radius: 999px;
+      width: 100%;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 16px;
+    }
   </style>
 </head>
 <body>
@@ -26,29 +91,72 @@
     <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
   </nav>
 
-  <h2 style="color:#c084fc;margin-bottom:12px;">📦 My Orders</h2>
+  <h2 style="color:#c084fc;margin-bottom:12px;">📦 My Orders <span style="font-size:12px;color:#94a3b8;font-weight:400;">(Tap order to view full PIN & pickup)</span></h2>
   <div id="orders-list"></div>
 
   <h2 style="color:#c084fc;margin:24px 0 12px 0;">💰 My Deposits</h2>
   <div id="deposits-list"></div>
 
+  <!-- FULL DETAILS MODAL -->
+  <div id="order-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="modal-order-id" style="color:#fff;font-size:18px;">Order Details</h3>
+        <span id="modal-status-badge" class="badge"></span>
+      </div>
+
+      <!-- BIG 4-DIGIT PIN -->
+      <div class="pin-display-box">
+        <div style="font-size:11px;color:#cbd5e1;font-weight:700;letter-spacing:1px;">PICKUP VERIFICATION PIN:</div>
+        <div id="modal-pin" class="pin-digits">----</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Present this PIN at collection</div>
+      </div>
+
+      <div style="font-size:13px;color:#e2e8f0;margin-bottom:10px;">
+        <strong>Items Breakdown:</strong>
+        <p id="modal-items" style="color:#cbd5e1;margin-top:4px;line-height:1.5;"></p>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:14px;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-bottom:14px;">
+        <span>Total Paid:</span>
+        <strong id="modal-total" style="color:#34d399;font-size:16px;">$0.00</strong>
+      </div>
+
+      <!-- PICKUP LOCATION & PHOTO -->
+      <div style="background:rgba(255,255,255,0.04);border-radius:14px;padding:12px;">
+        <h4 style="color:#c084fc;font-size:13px;margin-bottom:6px;">📍 Pickup Station</h4>
+        <div id="modal-address" style="font-weight:700;font-size:13px;"></div>
+        <p id="modal-instructions" style="font-size:12px;color:#94a3b8;margin-top:4px;"></p>
+        <img id="modal-pickup-img" class="pickup-img-box" style="display:none;" alt="Pickup Guide">
+      </div>
+
+      <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
   <script>
+    let globalOrders = [];
+    let globalPickup = {};
+
     async function loadHistory() {
-      // Orders
-      const oList = await (await fetch('/api/consumer/orders')).json();
+      const res = await (await fetch('/api/consumer/orders')).json();
+      globalOrders = res.orders || [];
+      globalPickup = res.pickup || {};
+
       const oContainer = document.getElementById('orders-list');
-      if (oList.length === 0) oContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No orders yet.</p>';
-      else {
-        oContainer.innerHTML = oList.map(o => `
-          <div class="card">
+      if (globalOrders.length === 0) {
+        oContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No orders yet.</p>';
+      } else {
+        oContainer.innerHTML = globalOrders.map((o, idx) => `
+          <div class="card" onclick="openOrderModal(${idx})">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <span style="font-weight:800;font-size:14px;">Order #${o.id}</span>
               <span class="badge ${o.status === 'completed' ? 'badge-completed' : 'badge-pending'}">${o.status.toUpperCase()}</span>
             </div>
             <p style="font-size:13px;color:#e2e8f0;">${o.items_summary}</p>
-            <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#94a3b8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#94a3b8;">
+              <span>PIN: <strong style="color:#34d399;letter-spacing:1px;">${o.pickup_pin || '----'}</strong></span>
               <span>Total: <strong style="color:#34d399;">$${parseFloat(o.total_amount).toFixed(2)}</strong></span>
-              <span>${o.created_at}</span>
             </div>
           </div>
         `).join('');
@@ -57,10 +165,11 @@
       // Deposits
       const dList = await (await fetch('/api/consumer/deposits')).json();
       const dContainer = document.getElementById('deposits-list');
-      if (dList.length === 0) dContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No deposits yet.</p>';
-      else {
+      if (!dList || dList.length === 0) {
+        dContainer.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No deposits yet.</p>';
+      } else {
         dContainer.innerHTML = dList.map(d => `
-          <div class="card">
+          <div class="card" style="cursor:default;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:16px;font-weight:900;color:#34d399;">+$${parseFloat(d.amount).toFixed(2)}</span>
               <span class="badge ${d.status === 'approved' ? 'badge-completed' : (d.status === 'rejected' ? 'badge-rejected' : 'badge-pending')}">${d.status.toUpperCase()}</span>
@@ -70,7 +179,44 @@
         `).join('');
       }
     }
+
+    function openOrderModal(idx) {
+      const o = globalOrders[idx];
+      if (!o) return;
+
+      document.getElementById('modal-order-id').textContent = `Order #${o.id}`;
+      const badge = document.getElementById('modal-status-badge');
+      badge.textContent = o.status.toUpperCase();
+      badge.className = `badge ${o.status === 'completed' ? 'badge-completed' : 'badge-pending'}`;
+
+      document.getElementById('modal-pin').textContent = o.pickup_pin || '----';
+      document.getElementById('modal-items').textContent = o.items_summary;
+      document.getElementById('modal-total').textContent = `$${parseFloat(o.total_amount).toFixed(2)}`;
+
+      document.getElementById('modal-address').textContent = globalPickup.pickup_address ? `📍 ${globalPickup.pickup_address}` : 'Pickup point confirmed';
+      document.getElementById('modal-instructions').textContent = globalPickup.pickup_instructions ? `Instructions: ${globalPickup.pickup_instructions}` : '';
+
+      const img = document.getElementById('modal-pickup-img');
+      if (globalPickup.pickup_image) {
+        img.src = '/uploads/' + globalPickup.pickup_image;
+        img.style.display = 'block';
+      } else {
+        img.style.display = 'none';
+      }
+
+      document.getElementById('order-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('order-modal').classList.remove('active');
+    }
+
+    // Close when tapping outside modal card
+    document.getElementById('order-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'order-modal') closeModal();
+    });
+
     loadHistory();
   </script>
-<script src="/autologout.js"></script></body>
+</body>
 </html>
