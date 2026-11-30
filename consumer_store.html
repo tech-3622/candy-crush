@@ -5,18 +5,99 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Store Catalog</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-    body { background: radial-gradient(circle at 50% 10%, #200b30, #08020d); color: #fff; min-height: 100vh; padding: 14px; }
-    .nav-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .nav-link { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); white-space: nowrap; }
-    .nav-link.active { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: radial-gradient(circle at 50% 10%, #200833, #090212); color: #fff; min-height: 100vh; padding: 14px; overflow-x: hidden; }
+
+    /* Frosted Sticky Nav */
+    .nav-bar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; margin-bottom: 16px;
+      background: rgba(13, 3, 22, 0.75); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+    .nav-link {
+      padding: 8px 18px; border-radius: 999px; text-decoration: none; font-size: 13px; font-weight: 700;
+      color: #cbd5e1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      white-space: nowrap; transition: all 0.2s;
+    }
+    .nav-link.active {
+      background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff;
+      border-color: transparent; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+    }
+
+    /* Search & Filter Toolbar */
+    .toolbar-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(12px);
+      border-radius: 20px; padding: 14px; margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .search-box {
+      display: flex; align-items: center; background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box:focus-within { border-color: #c084fc; box-shadow: 0 0 12px rgba(192,132,252,0.4); }
+    .search-input {
+      background: none; border: none; outline: none; color: #fff; font-size: 14px; width: 100%; margin-left: 8px;
+    }
+    .filter-pills-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .filter-pills-row::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      color: #cbd5e1; font-size: 11px; font-weight: 800; padding: 6px 14px;
+      border-radius: 999px; cursor: pointer; white-space: nowrap; transition: all 0.18s;
+    }
+    .filter-pill.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff;
+      border-color: transparent; box-shadow: 0 3px 10px rgba(168,85,247,0.4);
+    }
+    .sort-row {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #cbd5e1;
+    }
+    .sort-select {
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2);
+      color: #e9d5ff; padding: 6px 10px; border-radius: 8px; font-size: 12px; outline: none;
+    }
+
+    /* Goods Grid */
     .goods-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
     @media (min-width: 480px) { .goods-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 800px) { .goods-grid { grid-template-columns: repeat(3, 1fr); } }
-    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
-    .card-img { width: 100%; height: 160px; object-fit: cover; background: #111; }
+
+    .card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 12px 25px rgba(0,0,0,0.4); transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:active { transform: scale(0.98); }
+    .card-img-wrap { position: relative; width: 100%; height: 170px; background: #0c0214; }
+    .card-img { width: 100%; height: 100%; object-fit: cover; }
+    .price-badge {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(10,2,18,0.85); backdrop-filter: blur(8px);
+      border: 1px solid #10b981; color: #34d399;
+      font-size: 16px; font-weight: 900; padding: 4px 10px; border-radius: 8px;
+    }
     .card-body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
-    .btn { background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; margin-top: auto; }
+    .card-title { font-size: 16px; font-weight: 800; color: #fff; }
+    .tags-row { display: flex; gap: 6px; margin: 4px 0 10px 0; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+    .tag-quality { background: rgba(192,132,252,0.18); border: 1px solid #c084fc; color: #e9d5ff; }
+    .tag-stock { background: rgba(59,130,246,0.18); border: 1px solid #60a5fa; color: #bfdbfe; }
+    .tag-out { background: rgba(239,68,68,0.18); border: 1px solid #ef4444; color: #fca5a5; }
+
+    .btn-add {
+      background: linear-gradient(135deg, #9333ea, #ec4899); color: #fff; border: none;
+      padding: 12px; border-radius: 10px; font-weight: 800; font-size: 13px;
+      cursor: pointer; margin-top: auto; box-shadow: 0 4px 14px rgba(236,72,153,0.35);
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .btn-add:active { transform: scale(0.96); }
+    .btn-add:disabled { background: #334155; box-shadow: none; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -28,11 +109,41 @@
     <a href="/logout" class="nav-link" style="color:#fca5a5;">Log Out</a>
   </nav>
 
-  <h2 style="color:#c084fc;margin-bottom:16px;">Available Goods</h2>
+  <!-- SEARCH & FILTER TOOLBAR -->
+  <section class="toolbar-card">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="search-input" class="search-input" placeholder="Search goods or quality..." oninput="onSearchChange(this.value)">
+    </div>
+    
+    <div id="pills-container" class="filter-pills-row">
+      <button class="filter-pill active" onclick="setFilter('ALL')">All</button>
+      <button class="filter-pill" onclick="setFilter('IN_STOCK')">In Stock</button>
+    </div>
+
+    <div class="sort-row">
+      <span id="results-count" style="color:#94a3b8;">Showing goods...</span>
+      <div>
+        <label for="sort-select" style="margin-right:4px;">Sort:</label>
+        <select id="sort-select" class="sort-select" onchange="onSortChange(this.value)">
+          <option value="default">Default</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="qty_desc">Most Stock</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
   <div id="goods-container" class="goods-grid"></div>
 
+  <script src="/autologout.js"></script>
   <script>
     let allGoods = [];
+    let currentFilter = 'ALL';
+    let searchQuery = '';
+    let currentSort = 'default';
+
     function updateCartBadge() {
       const cart = JSON.parse(localStorage.getItem('cart') || '{}');
       const count = Object.values(cart).reduce((a, b) => a + b.qty, 0);
@@ -42,22 +153,89 @@
     async function loadCatalog() {
       const res = await fetch('/api/goods');
       allGoods = await res.json();
-      const container = document.getElementById('goods-container');
-      const inStock = allGoods.filter(g => g.quantity > 0);
+      buildDynamicPills();
+      filterAndRender();
+    }
 
-      if (inStock.length === 0) {
-        container.innerHTML = '<p style="color:#94a3b8;">No goods available currently.</p>';
+    function buildDynamicPills() {
+      const pillsContainer = document.getElementById('pills-container');
+      const qualities = new Set();
+      allGoods.forEach(g => {
+        if (g.quality && g.quality.trim()) qualities.add(g.quality.trim().toUpperCase());
+      });
+
+      let html = `
+        <button class="filter-pill ${currentFilter === 'ALL' ? 'active' : ''}" onclick="setFilter('ALL')">All</button>
+        <button class="filter-pill ${currentFilter === 'IN_STOCK' ? 'active' : ''}" onclick="setFilter('IN_STOCK')">In Stock</button>
+      `;
+
+      qualities.forEach(q => {
+        html += `<button class="filter-pill ${currentFilter === q ? 'active' : ''}" onclick="setFilter('${q}')">${q}</button>`;
+      });
+
+      pillsContainer.innerHTML = html;
+    }
+
+    function setFilter(cat) {
+      currentFilter = cat;
+      buildDynamicPills();
+      filterAndRender();
+    }
+
+    function onSearchChange(val) {
+      searchQuery = val.trim().toLowerCase();
+      filterAndRender();
+    }
+
+    function onSortChange(val) {
+      currentSort = val;
+      filterAndRender();
+    }
+
+    function filterAndRender() {
+      let filtered = allGoods.filter(g => {
+        const matchSearch = g.name.toLowerCase().includes(searchQuery) ||
+                            g.quality.toLowerCase().includes(searchQuery) ||
+                            g.price.toString().includes(searchQuery);
+
+        let matchCat = true;
+        if (currentFilter === 'IN_STOCK') matchCat = g.quantity > 0;
+        else if (currentFilter !== 'ALL') matchCat = g.quality.trim().toUpperCase() === currentFilter;
+
+        return matchSearch && matchCat;
+      });
+
+      if (currentSort === 'price_asc') filtered.sort((a,b) => a.price - b.price);
+      else if (currentSort === 'price_desc') filtered.sort((a,b) => b.price - a.price);
+      else if (currentSort === 'qty_desc') filtered.sort((a,b) => b.quantity - a.quantity);
+
+      renderCards(filtered);
+    }
+
+    function renderCards(list) {
+      const container = document.getElementById('goods-container');
+      document.getElementById('results-count').textContent = `${list.length} item${list.length === 1 ? '' : 's'} found`;
+
+      if (list.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;grid-column:span 3;text-align:center;padding:30px 0;">No matching goods found.</p>';
         return;
       }
 
-      container.innerHTML = inStock.map(g => `
+      container.innerHTML = list.map(g => `
         <div class="card">
-          <img src="/uploads/${g.image_filename}" class="card-img" alt="${g.name}">
+          <div class="card-img-wrap">
+            <img src="/uploads/${g.image_filename}" class="card-img" alt="${g.name}">
+            <div class="price-badge">$${parseFloat(g.price).toFixed(2)}</div>
+          </div>
           <div class="card-body">
-            <h3 style="font-size:16px;">${g.name}</h3>
-            <div style="font-size:18px;font-weight:900;color:#34d399;">$${parseFloat(g.price).toFixed(2)}</div>
-            <div style="font-size:11px;color:#c084fc;">Quality: ${g.quality} | Stock: ${g.quantity}</div>
-            <button class="btn" onclick="addToCart(${g.id})">Add to Cart</button>
+            <h3 class="card-title">${g.name}</h3>
+            <div class="tags-row">
+              <span class="tag tag-quality">${g.quality}</span>
+              ${g.quantity > 0 ? `<span class="tag tag-stock">Stock: ${g.quantity}</span>` : `<span class="tag tag-out">Sold Out</span>`}
+            </div>
+            <button class="btn-add" ${g.quantity <= 0 ? 'disabled' : ''} onclick="addToCart(${g.id})">
+              ${g.quantity > 0 ? 'Add to Cart 🛒' : 'Out of Stock'}
+            </button>
           </div>
         </div>
       `).join('');
@@ -67,17 +245,17 @@
       const good = allGoods.find(g => g.id === id);
       if (!good) return;
       const cart = JSON.parse(localStorage.getItem('cart') || '{}');
+
       if (!cart[id]) cart[id] = { id: good.id, name: good.name, price: good.price, qty: 1, max: good.quantity };
       else if (cart[id].qty < good.quantity) cart[id].qty++;
-      else return alert('Stock limit reached');
+      else return alert('Stock limit reached for this good.');
 
       localStorage.setItem('cart', JSON.stringify(cart));
       updateCartBadge();
-      alert(`Added ${good.name} to cart!`);
     }
 
     updateCartBadge();
     loadCatalog();
   </script>
-<script src="/autologout.js"></script></body>
+</body>
 </html>
